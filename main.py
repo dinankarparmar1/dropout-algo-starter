@@ -10,7 +10,7 @@ Roz apne aap (Mon-Fri):
     scan_time    paper trades ka hisaab (entry/SL/target) -> naya scan -> signals
     Friday       weekly report
 
-Telegram commands: /status /report /scan /pause /resume /login /help
+Telegram commands: /status /report /scan /timemachine /pause /resume /login /help
 """
 import sys
 import threading
@@ -32,6 +32,7 @@ HELP = ("🤖 Commands:\n"
         "/status - open trades\n"
         "/report - ab tak ka result\n"
         "/scan - abhi scan karo\n"
+        "/timemachine - rules ko pichle 2 saal pe test karo\n"
         "/pause - naye signals band\n"
         "/resume - signals chalu\n"
         "/login - Zerodha login link (live mode)\n"
@@ -232,6 +233,8 @@ class Engine:
         elif cmd == "/scan":
             self.tg.send("🔍 Scan shuru...")
             threading.Thread(target=self.daily_job, kwargs={"today_only": False}, daemon=True).start()
+        elif cmd == "/timemachine":
+            threading.Thread(target=self.time_machine, daemon=True).start()
         elif cmd == "/login":
             if self.cfg["mode"] != "live":
                 self.tg.send("Paper mode mein login ki zaroorat nahi.")
@@ -239,6 +242,16 @@ class Engine:
                 self.ask_login()
         else:
             self.tg.send("Samjha nahi. " + HELP)
+
+    def time_machine(self, years=2, fetch=None):
+        import time_machine as tm
+        try:
+            trades, text = tm.run(rules=strategy.load_rules(), cfg=self.cfg, years=years,
+                                  fetch=fetch, progress=self.tg.send)
+            self.tg.send(text)
+            self.tg.send_photo(tm.equity_chart(trades, years), "Equity curve")
+        except Exception as e:
+            self.tg.send(f"🔴 Time Machine fail: {e}")
 
     # ---------- 4. roz ka kaam ----------
     def daily_job(self, today_only=True, fetch=None):

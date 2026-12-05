@@ -341,3 +341,66 @@ def test_live_entry_expires(cfg):
     b.sync()
     assert kite.gtts[1]["status"] == "deleted"
     assert store.read_json("open_trades.json", [])[0]["state"] == "CANCELLED"
+
+
+# ---------------- Time Machine ----------------
+def tm_cfg(cfg):
+    return dict(cfg, entry_valid_days=2)
+
+
+def test_tm_walk_target_and_costs(cfg):
+    import time_machine as tm
+    df = bars([[100, 101, 99, 100],     # signal day (i=0)
+               [100, 103, 99, 102],     # entry @102 (entry=102)
+               [102, 112, 101, 111]])   # target 110
+    plan = {"entry": 102, "sl": 98, "target": 110, "qty": 10}
+    t, end = tm.walk(plan, df, 0, tm_cfg(cfg))
+    assert t["fill"] == 102 and t["exit"] == 110 and t["why"] == "Target" and end == 2
+    assert t["pnl"] == round(80 - (102 + 110) * 10 * tm.COST_PCT / 100, 2)
+    assert t["r"] == 2.0
+
+
+def test_tm_walk_no_entry_and_sl_first(cfg):
+    import time_machine as tm
+    plan = {"entry": 102, "sl": 98, "target": 110, "qty": 10}
+    df = bars([[100, 101, 99, 100], [100, 101, 99, 100], [100, 101, 99, 100], [100, 120, 90, 100]])
+    t, end = tm.walk(plan, df, 0, tm_cfg(cfg))
+    assert t is None and end == 2                       # 2 din mein entry nahi
+    df2 = bars([[100, 101, 99, 100], [101, 103, 100, 102], [102, 115, 95, 100]])
+    t2, _ = tm.walk(plan, df2, 0, tm_cfg(cfg))
+    assert t2["why"] == "SL" and t2["exit"] == 98       # ek hi candle mein dono -> SL pehle
+
+
+def test_tm_no_lookahead(cfg, monkeypatch):
+    """check() ko kabhi bhi signal day ke baad ki candle nahi milni chahiye."""
+    import strategy
+    import time_machine as tm
+    df = make_df([100 + i * 0.5 for i in range(120)])
+    seen = []
+
+    def spy(symbol, window, rules=None):
+        seen.append(window.index[-1])
+        return False
+    monkeypatch.setattr(strategy, "check", spy)
+    tm.run_symbol("X", df, {}, cfg, 30)
+    assert seen and all(a < b for a, b in zip(seen, seen[1:]))   # har din ek baar, aage badhte hue
+    assert seen[-1] == df.index[-2]
+
+
+def test_tm_run_report(cfg, monkeypatch, tmp_path):
+    import scanner
+    import time_machine as tm
+    monkeypatch.setattr(tm, "LOGS", tmp_path)
+    monkeypatch.setattr(scanner, "load_universe", lambda u: ["UPCO"])
+    rules = base_rules(rsi={"enabled": True, "period": 14, "min": 55, "max": 100})
+    close = []
+    p = 100.0
+    for i in range(400):                      # upar-neeche wala bazaar
+        p *= 1.012 if (i // 15) % 2 == 0 else 0.99
+        close.append(p)
+    df = make_df(close, spread=1.5)
+    df.index = __import__("pandas").bdate_range("2024-01-01", periods=len(df))
+    trades, text = tm.run(rules=rules, cfg=cfg, years=1, fetch=lambda s: {"UPCO": df}, progress=lambda m: None)
+    assert trades and "TIME MACHINE" in text and "Win rate" in text
+    assert (tmp_path / "time_machine_trades.csv").exists()
+    assert tm.equity_chart(trades, 1).exists()

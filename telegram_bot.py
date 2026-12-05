@@ -52,6 +52,18 @@ class Telegram:
         except Exception as e:
             print("Telegram send fail:", e)
 
+    def send_photo(self, path, caption=""):
+        if not self.enabled or not path:
+            return
+        try:
+            with open(path, "rb") as f:
+                r = requests.post(API.format(token=self.token, method="sendPhoto"),
+                                  data={"chat_id": self.chat_id, "caption": caption[:1000]},
+                                  files={"photo": f}, timeout=60)
+            r.raise_for_status()
+        except Exception as e:
+            print("Telegram photo fail:", e)
+
     def ask_confirm(self, trade_id, text):
         self.send(text, buttons=[("✅ Confirm", f"ok:{trade_id}"), ("❌ Skip", f"no:{trade_id}")])
 

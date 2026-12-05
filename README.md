@@ -22,6 +22,7 @@ Roz 3:45 PM  ──►  Scanner  ──►  Aapke rules  ──►  Telegram pe 
 - **Rules bina coding ke:** EMA crossover, volume spike, trend filter, RSI, candle patterns (hammer, inverted hammer, bullish engulfing). Setup ke waqt bas y/n bolna hai.
 - **Risk apne aap:** quantity, stop-loss, target, aur daily limits system khud nikaalta hai.
 - **Aakhri faisla aapka:** har trade Telegram pe ✅ Confirm / ❌ Skip ke saath aata hai. Zerodha ke hisaab se retail ke liye full automation allowed nahi hai, isliye order aapke confirm ke baad hi lagta hai.
+- **⏳ Time Machine:** apne rules ko pichle 2-3 saal ke asli data pe chala ke dekho: kitne trades, win rate, P&L, max girawat, aur equity chart. Bina future dekhe, bilkul live jaisa.
 - **Paper mode default:** jab tak aap khud live on nahi karte, koi asli order nahi jaata.
 
 ---
@@ -47,6 +48,8 @@ Pehli baar ek **setup wizard** khulega aur 4 cheezein poochega:
 | 3. Telegram | @BotFather se bot banao, token paste karo, bot ko "hi" bhejo. Chat ID apne aap mil jaata hai. |
 | 4. Zerodha | Abhi skip (pehle paper trading) |
 
+**Pehla kaam:** Telegram pe `/timemachine` bhejo. 2-5 minute mein pata chal jaayega ki aapke rules pichle 2 saal mein kaise chalte. Result pasand na aaye to `python setup_wizard.py` se rules badlo aur dobara try karo.
+
 **Bas.** Wizard ke end mein "computer on hote hi apne aap chalu?" pe **y** bolo. Uske baad kuch nahi karna, sab kuch apne aap hoga.
 
 ---
@@ -68,6 +71,7 @@ Pehli baar ek **setup wizard** khulega aur 4 cheezein poochega:
 | `/status` | Open trades |
 | `/report` | Ab tak ka win rate aur P&L |
 | `/scan` | Abhi turant scan |
+| `/timemachine` | ⏳ Rules ko pichle 2 saal pe test karo (result + chart) |
 | `/pause` / `/resume` | Naye signals band / chalu |
 | `/login` | Zerodha login link (live mode) |
 
@@ -126,6 +130,7 @@ Daam aur rules badalte rehte hain. Zerodha ki official site pe latest zaroor che
 | `rules.yaml` | Aapke trading rules |
 | `config.yaml` | Capital, risk, limits, paper/live, scan time |
 | `scanner.py` | Built-in daily scanner |
+| `time_machine.py` | ⏳ Pichle saalon pe rules ka test (`python time_machine.py 3` = 3 saal) |
 | `strategy.py` | Rules ka logic + `custom_check()` |
 | `risk.py` | Quantity, target, limits |
 | `orders.py` | Zerodha GTT orders (live) |
