@@ -7,6 +7,14 @@
 # "live"  = asli Zerodha order (pehle kam se kam 1 mahina paper chalao!)
 mode: paper
 
+# Signal kahan se aayenge:
+#   scanner  = built-in scanner (free, rules.yaml ke rules) - RECOMMENDED
+#   chartink = Chartink webhook (Chartink Premium chahiye)
+signal_source: scanner
+
+# Built-in scanner roz kitne baje chale (24-hour, IST). Market 3:30 band hota hai.
+scan_time: "15:45"
+
 # Kitne paise is system ko dene hain (Rs)
 capital: 100000
 

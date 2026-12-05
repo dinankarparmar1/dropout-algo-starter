@@ -6,19 +6,18 @@
 
 ---
 
-## 1. Apni strategy code mein daalo ⭐
+## 1. Apna custom rule jodo ⭐
+> Basic rules (EMA, volume, RSI, patterns) ke liye coding nahi chahiye: `python setup_wizard.py` chalao.
+> Ye prompt tab ke liye hai jab koi naya indicator/rule chahiye jo wizard mein nahi hai.
 ```
 Main "Dropout Algo Starter" use kar raha hoon. Ye meri strategy.py file hai:
 [strategy.py ka code paste karo]
 
-Isme check() aur levels() functions ko meri strategy ke hisaab se badal do:
-- Timeframe: daily candles
-- Entry rules: [jaise: 20 EMA ne 50 EMA ko upar cross kiya, volume 20-din average se 2x, aaj bullish engulfing candle]
-- Stop-loss: [jaise: signal candle ka low]
-- Entry: [jaise: signal candle ke high ke upar]
+custom_check(symbol, candles) function mein ye rule jodo:
+[jaise: aaj ka close pichle 20 din ke high se upar ho (breakout) / MACD line signal line ke upar ho / Supertrend green ho]
 
-Function names aur return format same rakhna. Har rule ke upar simple Hinglish comment likhna.
-Candles None ho to check() True return kare.
+candles ek pandas DataFrame hai (open, high, low, close, volume), aakhri row = aaj.
+Baaki file mat badalna. Har line pe simple Hinglish comment likhna.
 Ek pytest test bhi likh do jo nakli candles se dikhaye ki rule sahi pakad raha hai.
 ```
 

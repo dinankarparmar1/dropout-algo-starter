@@ -1,152 +1,131 @@
 # 🤖 Dropout Algo Starter
 
-**Apna khud ka trading system banao, Claude AI ki help se. Coding aani zaroori nahi.**
+**Apna khud ka trading system. Coding nahi aati? Koi baat nahi.**
+Double-click karo, kuch sawaalon ke jawab do, aur ho gaya.
 
 Banaya: [Dinankar Dev Parmar](https://www.instagram.com/dropout.trader__/) · Dropout Traders
 
-> ⚠️ **Sirf education ke liye.** Ye koi "paisa chhaapne wali machine" nahi hai, aur isme koi ready strategy nahi hai. Main SEBI-registered advisor nahi hoon. Poora [DISCLAIMER.md](DISCLAIMER.md) padhe bina live mode mat chalana.
+> ⚠️ **Sirf education ke liye.** Ye koi "paisa chhaapne wali machine" nahi hai, aur isme koi ready strategy nahi hai. Rules aap khud chunte ho. Main SEBI-registered advisor nahi hoon. [DISCLAIMER.md](DISCLAIMER.md) zaroor padho.
 
 ---
 
-## Ye kya hai?
-
-Ek **khaali dhaancha (template)**. Isme scanning, risk, order aur alert ka poora system ready hai. Bas **strategy aapki** hogi.
-
-Apne rules aap `strategy.py` mein daaloge, Claude ki help se ([PROMPTS.md](PROMPTS.md) dekho). Isliye ye aapka **khud ka banaya (self-developed) algo** hoga, kisi aur ka nahi.
-
-## Kaise kaam karta hai
+## Ye karta kya hai?
 
 ```
-Chartink scan  ──►  webhook.py  ──►  strategy.py  ──►  risk.py
-(saare NSE stocks)   (signal aaya)   (aapke rules)    (qty, SL, target, limits)
-                                                          │
-                                                          ▼
-                     orders.py   ◄──  ✅ Confirm  ◄──  Telegram
-               (GTT buy, phir SL+target)   (AAP dabaoge)
+Roz 3:45 PM  ──►  Scanner  ──►  Aapke rules  ──►  Telegram pe signal  ──►  ✅ Confirm  ──►  Order
+               (Nifty 50/500)   (aapne chune)    (qty, SL, target ready)   (aap dabaoge)   (SL+target apne aap)
 ```
 
-1. **Chartink** roz aapka scan chalata hai aur match hone wale stocks webhook se bhejta hai.
-2. **strategy.py** dobara check karta hai aur entry/SL nikaalta hai.
-3. **risk.py** quantity nikaalta hai (max loss per trade fix) aur daily limits lagata hai.
-4. **Telegram** pe poori trade detail aati hai, saath mein ✅ Confirm / ❌ Skip button.
-5. Confirm karte hi **GTT buy** lagta hai. Fill hone par **GTT OCO** (stop-loss + target ek saath) lag jaata hai.
-6. Har cheez `logs/trades.csv` mein record hoti hai.
-
-**Confirm button kyun?** Zerodha ke hisaab se retail traders ke liye full automation allowed nahi hai, aur order lagane mein manual intervention chahiye. Isliye system sab kaam karta hai, par aakhri "haan" aap bolte ho.
+- **Scanner built-in hai:** roz market band hone ke baad stocks check karta hai (free Yahoo Finance data). Chartink ki zaroorat nahi.
+- **Rules bina coding ke:** EMA crossover, volume spike, trend filter, RSI, candle patterns (hammer, inverted hammer, bullish engulfing). Setup ke waqt bas y/n bolna hai.
+- **Risk apne aap:** quantity, stop-loss, target, aur daily limits system khud nikaalta hai.
+- **Aakhri faisla aapka:** har trade Telegram pe ✅ Confirm / ❌ Skip ke saath aata hai. Zerodha ke hisaab se retail ke liye full automation allowed nahi hai, isliye order aapke confirm ke baad hi lagta hai.
+- **Paper mode default:** jab tak aap khud live on nahi karte, koi asli order nahi jaata.
 
 ---
 
-## Kya chahiye aur kharcha (approx, khud check karo)
+## ⚡ Shuru karo (3 step, ~15 minute)
 
-| Cheez | Kyun | Kharcha |
-|---|---|---|
-| Zerodha account | Trading | - |
-| Kite Connect API | Orders (aur candle data paid plan mein) | Personal plan free (sirf orders); data wala plan paid |
-| VPS / cloud server (static IP) | 1 April 2026 se API order sirf whitelisted static IP se jaata hai | ~Rs 300–800/month |
-| Chartink Premium | Webhook alerts | Chartink ki site pe check karo |
-| Telegram bot | Alerts + Confirm | Free |
-| Python | Code chalane ke liye | Free |
+### 1. Python install karo (ek hi baar)
+[python.org/downloads](https://www.python.org/downloads/) se install karo.
+**Install karte waqt "Add Python to PATH" pe tick zaroor lagana.**
 
-Daam badalte rehte hain. Zerodha aur Chartink ki official site pe ek baar zaroor check karo.
+### 2. Ye repo download karo
+Upar hara **Code** button → **Download ZIP** → Desktop pe extract karo.
 
----
+### 3. `START.bat` pe double-click karo
+(Mac/Linux: terminal mein `bash start.sh`)
 
-## Setup (step by step)
+Pehli baar ek **setup wizard** khulega aur 4 cheezein poochega:
 
-### Step 1: Python + code
-```bash
-git clone https://github.com/dinankarparmar1/dropout-algo-starter.git
-cd dropout-algo-starter
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env            # Windows: copy .env.example .env
-```
+| Sawaal | Example jawab |
+|---|---|
+| 1. Capital aur risk | Rs 1,00,000, 1% per trade |
+| 2. Aapke rules | EMA crossover? y · Volume spike? y · Patterns: 1,3 |
+| 3. Telegram | @BotFather se bot banao, token paste karo, bot ko "hi" bhejo. Chat ID apne aap mil jaata hai. |
+| 4. Zerodha | Abhi skip (pehle paper trading) |
 
-### Step 2: Pehle bina kisi API ke test karo
-```bash
-python main.py test SBIN 812.5
-```
-Terminal mein trade message aayega, `y` dabao. Phir `python paper_trade.py report` se dekho. Ye chal gaya, matlab code theek hai.
+**Bas.** Ab roz `START.bat` chalao aur window khuli chhod do. Market band hone ke baad signal phone pe aayega.
 
-Tests chalane ho to: `python -m pytest -q`
-
-### Step 3: Server + static IP
-- Koi bhi VPS lo (AWS Lightsail, DigitalOcean, Hostinger VPS…). Unka public IP fixed (static) hona chahiye.
-- Code wahan copy karo, Step 1 dobara karo.
-
-### Step 4: Kite Connect
-1. [developers.kite.trade](https://developers.kite.trade) pe account aur ek app banao.
-2. Redirect URL: `http://127.0.0.1` (sirf token copy karna hai).
-3. API key aur secret `.env` mein daalo.
-4. Profile → **IP Whitelist** mein apne VPS ka static IP daalo. (Exchange rule: hafte mein sirf ek baar badal sakte ho, dhyaan se daalo.)
-
-### Step 5: Telegram bot
-1. Telegram pe **@BotFather** → `/newbot` → token `.env` mein `TELEGRAM_BOT_TOKEN` mein daalo.
-2. Apne naye bot ko koi bhi message bhejo.
-3. Browser mein kholo: `https://api.telegram.org/bot<TOKEN>/getUpdates` → `"chat":{"id": 12345...}` wala number `TELEGRAM_CHAT_ID` mein daalo.
-
-### Step 6: Apni strategy likho (sabse important)
-- [PROMPTS.md](PROMPTS.md) ka **Prompt #1** Claude ko do, apne rules ke saath.
-- Claude jo `strategy.py` de, usse replace karo. `python -m pytest -q` chalake check karo.
-- `config.yaml` mein capital aur risk set karo.
-
-### Step 7: Chartink scan + webhook
-1. [chartink.com](https://chartink.com) pe apne rules ka scan banao (Claude se Prompt #2 se banwa sakte ho).
-2. Scan pe **Create Alert** → webhook URL:
-   ```
-   http://<AAPKA_STATIC_IP>:8000/chartink?key=<WEBHOOK_KEY>
-   ```
-   `WEBHOOK_KEY` wahi jo `.env` mein hai. Ye password jaisa hai, kisi ko mat dikhana.
-3. Agar Chartink port 8000 wala URL accept na kare, to `config.yaml` mein `port: 80` karke chalao.
-
-### Step 8: Chalao
-```bash
-python kite_login.py     # roz subah ek baar (login aap khud karoge)
-python main.py           # server start
-```
+Turant scan dekhna hai? Folder mein `cmd` kholke: `python main.py scan`
 
 ---
 
-## Roz ka routine
-1. Subah `python kite_login.py` (2 min).
-2. Telegram pe signal aaye → detail dekho → ✅ ya ❌.
-3. Hafte mein ek baar `logs/trades.csv` dekho: kya kaam kar raha hai, kya nahi.
+## 📅 Roz ka kaam
 
-## Paper se live kab?
-- **Kam se kam 1 mahina / 20+ trades** paper mode mein.
-- Paper mode mein exit apne aap track nahi hota. Jab SL ya target hit ho, likho: `python paper_trade.py close <ID> <price>`
-- Result samajh mein aaye, tabhi `config.yaml` mein `mode: live` karo, aur shuru mein **chhote capital** se.
+| Kab | Kya |
+|---|---|
+| Market se pehle | `START.bat` double-click (live mode mein Zerodha login khud khulega) |
+| 3:45 PM ke baad | Telegram pe signal aaye → dekho → ✅ ya ❌ |
+| Hafte mein ek baar | `python paper_trade.py report` → win rate aur P&L |
 
-## Safety rules (code mein pehle se on)
+Paper mode mein jab SL ya target hit ho, likho: `python paper_trade.py close <ID> <price>`
+
+---
+
+## 🔴 Live trading (paper mein 1 mahina chalane ke baad)
+
+Live mein ye 2 cheezein chahiye, aur yahan se kharcha shuru hota hai:
+
+1. **Static IP wali machine:** 1 April 2026 se Zerodha API order sirf whitelisted static IP se lete hain. Sabse aasaan raasta ek chhota VPS hai (~Rs 300–800/month). Usme ye folder copy karo aur `bash start.sh` chalao.
+2. **Kite Connect app:** [developers.kite.trade](https://developers.kite.trade) pe app banao.
+   - Redirect URL: `http://127.0.0.1:5000/`
+   - Profile → **IP Whitelist** mein static IP daalo (hafte mein sirf 1 baar badal sakte ho)
+
+Phir `python setup_wizard.py` dobara chalao → Step 4 mein API key/secret daalo → LIVE on karo.
+Roz START karte hi Zerodha login page khulega. Login aap khud karoge (2FA), token apne aap save ho jaayega.
+
+Daam aur rules badalte rehte hain. Zerodha ki official site pe latest zaroor check karo.
+
+---
+
+## 🛠️ Aur customize karna hai? (optional)
+
+| Kya karna hai | Kahan |
+|---|---|
+| Rules badalne hain | `python setup_wizard.py` dobara, ya `rules.yaml` seedha edit |
+| Capital, risk, scan time, limits | `config.yaml` |
+| Apna khud ka naya rule (koi bhi indicator) | `strategy.py` → `custom_check()`. Claude se likhwao: [PROMPTS.md](PROMPTS.md) |
+| Chartink scan use karna hai | `config.yaml` mein `signal_source: chartink` → neeche dekho |
+
+**Chartink mode (advanced):** Chartink Premium alert ka webhook URL:
+`http://<STATIC_IP>:8000/chartink?key=<.env wala WEBHOOK_KEY>`
+
+---
+
+## 🛡️ Safety (pehle se on)
 - ✅ Har order se pehle aapka Confirm
-- ✅ Max loss per trade, max trades per day, max open positions, daily loss limit
-- ✅ Har trade pe stop-loss (OCO) apne aap
+- ✅ Max loss per trade, max trades/day, max open positions, daily loss limit
+- ✅ Har trade pe stop-loss + target (GTT OCO) apne aap
 - ✅ Entry 2 din mein nahi lagi to apne aap cancel
-- ✅ Webhook password-protected
+- ✅ Koi rule on nahi = koi signal nahi
 
-## Kya mat karna
-- ❌ `.env` file ya API key kabhi share/upload mat karna
-- ❌ Login (2FA) automate mat karna
-- ❌ Apna algo dusron ko chalane ke liye mat dena/bechna. Rules ke hisaab se ye sirf aapke aur family ke liye hai.
-- ❌ Bina paper testing ke live mat jaana
+## ❌ Kya mat karna
+- `.env` file kisi ko mat dena, upload mat karna (isme aapki chaabiyan hain)
+- Login automate mat karna
+- Apna bana algo dusron ko chalane ke liye mat dena/bechna. Rules ke hisaab se ye sirf aapke (aur family) ke liye hai.
+- Bina paper testing ke live mat jaana
 
-## Files
+## 📁 Files
 | File | Kaam |
 |---|---|
-| `strategy.py` | ⭐ Aapke rules (yahi badalna hai) |
-| `config.yaml` | Capital, risk, limits, paper/live |
-| `main.py` | Sab jodne wala engine |
-| `webhook.py` | Chartink se signal lena |
-| `risk.py` | Quantity, target, daily limits |
+| `START.bat` / `start.sh` | ⭐ Sab kuch yahi chalata hai |
+| `setup_wizard.py` | Sawaal-jawab wala setup |
+| `rules.yaml` | Aapke trading rules |
+| `config.yaml` | Capital, risk, limits, paper/live, scan time |
+| `scanner.py` | Built-in daily scanner |
+| `strategy.py` | Rules ka logic + `custom_check()` |
+| `risk.py` | Quantity, target, limits |
 | `orders.py` | Zerodha GTT orders (live) |
 | `paper_trade.py` | Practice mode + report |
 | `telegram_bot.py` | Alerts + Confirm button |
 | `kite_login.py` | Roz ka Zerodha login |
 | `PROMPTS.md` | Claude ke ready prompts |
 
+Developers ke liye tests: `python -m pytest -q`
+
 ---
 
-Kuch atak jaaye? [PROMPTS.md](PROMPTS.md) ka **"Error theek karo"** prompt use karo.
+Kuch atak jaaye? Error copy karke [claude.ai](https://claude.ai) pe [PROMPTS.md](PROMPTS.md) ka **Prompt #5** ke saath bhejo.
 
-Banaya ❤️ se: **@dropout.trader__**. Follow karo, aur aise aur tools aate rahenge.
+Banaya ❤️ se: **@dropout.trader__**. Follow karo, aise aur tools aate rahenge.

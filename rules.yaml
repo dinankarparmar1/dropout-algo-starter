@@ -1,0 +1,41 @@
+# ============================================================
+#  AAPKE TRADING RULES (bina coding ke)
+#  setup_wizard.py ye file aapke jawab se bharta hai.
+#  Baad mein yahan seedha bhi badal sakte ho.
+#  Jo rule "enabled: true" hai, wo sab ek saath match hone chahiye.
+# ============================================================
+
+# Kaunse stocks scan karne hain: nifty50 / nifty500 / ya apni list
+#   universe: [SBIN, TCS, INFY]
+universe: nifty50
+
+# Tez EMA ne dheemi EMA ko neeche se upar cross kiya (aaj)
+ema_cross:
+  enabled: false
+  fast: 9
+  slow: 21
+
+# Aaj ka volume pichle 20 din ke average se itna guna zyada
+volume_spike:
+  enabled: false
+  multiple: 1.5
+
+# Price is EMA ke upar ho (trend filter)
+price_above_ema:
+  enabled: false
+  period: 200
+
+# RSI is range mein ho
+rsi:
+  enabled: false
+  period: 14
+  min: 50
+  max: 70
+
+# Aaj ki candle in mein se koi pattern ho. Khaali [] = check nahi
+# Options: hammer, inverted_hammer, bullish_engulfing
+candle_patterns: []
+
+# Bahut sasta / kam volume wala stock skip
+min_price: 50
+min_avg_volume: 100000

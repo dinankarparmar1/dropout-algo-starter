@@ -11,6 +11,22 @@ from settings import env
 API = "https://api.telegram.org/bot{token}/{method}"
 
 
+def find_chat_id(token):
+    """Bot ko /start bhejne ke baad aapka chat id apne aap nikaalta hai."""
+    r = requests.get(API.format(token=token, method="getUpdates"), timeout=20)
+    r.raise_for_status()
+    for upd in reversed(r.json().get("result", [])):
+        msg = upd.get("message") or upd.get("edited_message")
+        if msg:
+            return str(msg["chat"]["id"]), msg["chat"].get("first_name", "")
+    return None, None
+
+
+def send_once(token, chat_id, text):
+    requests.post(API.format(token=token, method="sendMessage"),
+                  json={"chat_id": chat_id, "text": text}, timeout=20).raise_for_status()
+
+
 class Telegram:
     def __init__(self):
         self.token = env("TELEGRAM_BOT_TOKEN", required=False)

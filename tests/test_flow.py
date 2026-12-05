@@ -56,14 +56,93 @@ def test_guard_limits(cfg):
     assert not g.can_trade(0)[0]
 
 
-# ---------------- strategy example ----------------
-def test_example_strategy_detects_cross():
+# ---------------- strategy (rules.yaml) ----------------
+def make_df(close, vol=None, spread=1.0):
+    vol = vol or [200000] * len(close)
+    return pd.DataFrame({"open": close, "high": [c + spread for c in close],
+                         "low": [c - spread for c in close], "close": close, "volume": vol})
+
+
+def base_rules(**on):
     import strategy
-    close = [100 - i * 0.5 for i in range(40)] + [90, 99]   # neeche jaake achanak upar
-    vol = [1000] * 41 + [5000]
-    df = pd.DataFrame({"open": close, "high": [c + 1 for c in close], "low": [c - 1 for c in close],
-                       "close": close, "volume": vol})
-    assert strategy.check("TEST", df) is True
+    r = strategy.load_rules()
+    for k in strategy.RULE_KEYS:
+        r[k]["enabled"] = False
+    r["candle_patterns"] = []
+    for k, v in on.items():
+        if k == "candle_patterns":
+            r[k] = v
+        else:
+            r[k].update(v)
+    return r
+
+
+def test_no_rules_no_signal():
+    import strategy
+    df = make_df([100 + i for i in range(60)])
+    assert strategy.check("X", df, base_rules()) is False
+
+
+def test_ema_cross_and_volume():
+    import strategy
+    close = [100 - 0.1 * i for i in range(40)] + [96, 104]   # dheere neeche, phir achanak upar
+    vol = [200000] * 41 + [900000]
+    rules = base_rules(ema_cross={"enabled": True, "fast": 9, "slow": 21},
+                       volume_spike={"enabled": True, "multiple": 1.5})
+    assert strategy.check("X", make_df(close, vol), rules) is True
+    vol_low = [200000] * 42
+    assert strategy.check("X", make_df(close, vol_low), rules) is False
+
+
+def test_candle_patterns():
+    import strategy
+    hammer = pd.Series({"open": 100, "close": 101, "high": 101.2, "low": 95})
+    assert strategy.is_hammer(hammer) and not strategy.is_inverted_hammer(hammer)
+    prev = pd.Series({"open": 105, "close": 100, "high": 106, "low": 99})
+    cur = pd.Series({"open": 99.5, "close": 106, "high": 107, "low": 99})
+    assert strategy.is_bullish_engulfing(prev, cur)
+
+
+def test_min_price_filter():
+    import strategy
+    df = make_df([20 + i * 0.01 for i in range(60)])
+    rules = base_rules(rsi={"enabled": True, "period": 14, "min": 0, "max": 100})
+    assert strategy.check("X", df, rules) is False          # price < 50
+
+
+# ---------------- scanner ----------------
+def test_scanner_sends_only_matches(cfg, monkeypatch):
+    import scanner
+    import strategy
+    from main import Engine
+    rules = base_rules(rsi={"enabled": True, "period": 14, "min": 60, "max": 100})
+    up = make_df([100 + i for i in range(60)])                # strong up -> RSI high
+    down = make_df([200 - i for i in range(60)])              # down -> RSI low
+    monkeypatch.setattr(scanner, "load_universe", lambda u: ["UPCO", "DOWNCO"])
+    e = Engine(cfg)
+    res = scanner.run_scan(e, rules, fetch=lambda syms: {"UPCO": up, "DOWNCO": down})
+    assert [r["symbol"] for r in res] == ["UPCO"]
+    assert res[0]["status"] == "waiting_confirm"
+
+
+def test_universe_list():
+    import scanner
+    assert scanner.load_universe(["sbin", " tcs "]) == ["SBIN", "TCS"]
+
+
+# ---------------- setup wizard helpers ----------------
+def test_wizard_edits_keep_comments():
+    import setup_wizard as w
+    cfg = (ROOT / "config.yaml").read_text()
+    out = w.set_top(cfg, "capital", 50000)
+    assert "capital: 50000" in out and "# Kitne paise" in out
+    rules = (ROOT / "rules.yaml").read_text()
+    out = w.set_nested(rules, "ema_cross", "enabled", "true")
+    out = w.set_nested(out, "rsi", "min", 55)
+    import yaml
+    y = yaml.safe_load(out)
+    assert y["ema_cross"]["enabled"] is True and y["rsi"]["min"] == 55
+    assert y["volume_spike"]["enabled"] is False            # baaki section nahi chhede
 
 
 # ---------------- paper flow ----------------
