@@ -1,0 +1,54 @@
+# ============================================================
+#  Dropout Algo Starter - settings
+#  Yahan sirf numbers badlo. Code chhedne ki zaroorat nahi.
+# ============================================================
+
+# "paper" = koi asli order nahi jaayega (sirf practice + log)
+# "live"  = asli Zerodha order (pehle kam se kam 1 mahina paper chalao!)
+mode: paper
+
+# Kitne paise is system ko dene hain (Rs)
+capital: 100000
+
+# Ek trade mein maximum kitna LOSS chalega (capital ka %)
+# 1 = Rs 1,00,000 pe max Rs 1,000 loss per trade
+risk_per_trade_pct: 1
+
+# Ek trade mein maximum kitna paisa lagega (capital ka %)
+max_capital_per_trade_pct: 25
+
+# Ek din mein maximum kitne naye trade
+max_trades_per_day: 3
+
+# Ek saath maximum kitne trade khule reh sakte hain
+max_open_positions: 5
+
+# Ek din mein itna loss ho jaaye to us din naye trade band (capital ka %)
+max_daily_loss_pct: 3
+
+# Target = entry + (risk x ye number).  2 = 1:2 risk-reward
+reward_risk: 2
+
+# Agar candle data nahi mila to stop-loss entry se itne % neeche
+fallback_sl_pct: 5
+
+# Entry = signal candle ke HIGH se itna % upar (breakout confirm hone ke liye)
+entry_buffer_pct: 0.1
+
+# Entry GTT kitne din tak wait kare, phir apne aap cancel
+entry_valid_days: 2
+
+# Telegram pe Confirm dabane ke liye kitne minute milenge
+confirm_timeout_min: 30
+
+# Zerodha settings
+exchange: NSE
+product: CNC        # CNC = delivery (swing). Intraday ke liye MIS - par dhyaan se.
+
+# Candle data Kite se lena hai? (paid Kite Connect chahiye, free Personal API mein data nahi)
+# false rakhoge to Chartink ka trigger price + fallback_sl_pct use hoga
+use_kite_candles: false
+
+# Webhook server
+host: 0.0.0.0
+port: 8000

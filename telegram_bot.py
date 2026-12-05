@@ -1,0 +1,63 @@
+"""
+Telegram: alerts bhejna + ✅ Confirm / ❌ Skip buttons.
+Order tabhi lagta hai jab AAP Confirm dabaate ho. (Full automation retail ke liye allowed nahi.)
+"""
+import time
+
+import requests
+
+from settings import env
+
+API = "https://api.telegram.org/bot{token}/{method}"
+
+
+class Telegram:
+    def __init__(self):
+        self.token = env("TELEGRAM_BOT_TOKEN", required=False)
+        self.chat_id = env("TELEGRAM_CHAT_ID", required=False)
+        self.enabled = bool(self.token and self.chat_id)
+        if not self.enabled:
+            print("Telegram set nahi hai - messages sirf terminal mein dikhenge.")
+
+    def _call(self, method, **data):
+        r = requests.post(API.format(token=self.token, method=method), json=data, timeout=35)
+        r.raise_for_status()
+        return r.json()
+
+    def send(self, text, buttons=None):
+        if not self.enabled:
+            print("\n[TELEGRAM]\n" + text + "\n")
+            return
+        data = {"chat_id": self.chat_id, "text": text}
+        if buttons:
+            data["reply_markup"] = {"inline_keyboard": [[{"text": t, "callback_data": d} for t, d in buttons]]}
+        try:
+            self._call("sendMessage", **data)
+        except Exception as e:
+            print("Telegram send fail:", e)
+
+    def ask_confirm(self, trade_id, text):
+        self.send(text, buttons=[("✅ Confirm", f"ok:{trade_id}"), ("❌ Skip", f"no:{trade_id}")])
+
+    def listen(self, on_answer):
+        """Button dabane ka wait karta hai (alag thread mein chalta hai)."""
+        if not self.enabled:
+            return
+        offset = None
+        while True:
+            try:
+                res = self._call("getUpdates", offset=offset, timeout=30, allowed_updates=["callback_query"])
+                for upd in res.get("result", []):
+                    offset = upd["update_id"] + 1
+                    cb = upd.get("callback_query")
+                    if not cb:
+                        continue
+                    # Sirf aapke chat se aaya button maana jaayega
+                    if str(cb["message"]["chat"]["id"]) != str(self.chat_id):
+                        continue
+                    self._call("answerCallbackQuery", callback_query_id=cb["id"])
+                    action, _, trade_id = cb["data"].partition(":")
+                    on_answer(trade_id, action == "ok")
+            except Exception as e:
+                print("Telegram listen error:", e)
+                time.sleep(5)
