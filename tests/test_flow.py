@@ -154,9 +154,108 @@ def test_paper_signal_confirm_close(cfg):
     assert res["status"] == "waiting_confirm"
     e.on_answer(res["id"], True)
     trades = store.read_json("paper_trades.json", [])
-    assert len(trades) == 1 and trades[0]["state"] == "OPEN"
+    assert len(trades) == 1 and trades[0]["state"] == "WAITING_ENTRY"
     t = paper_trade.close(res["id"], trades[0]["target"])
     assert t["pnl"] > 0
+
+
+# ---------------- paper auto-tracking ----------------
+def bars(rows, start="2026-12-07"):
+    idx = pd.bdate_range(start, periods=len(rows))
+    return pd.DataFrame(rows, columns=["open", "high", "low", "close"], index=idx).assign(volume=1)
+
+
+def paper_with_trade(cfg, entry=100, sl=95, target=110):
+    from paper_trade import PaperBroker
+    from risk import Guard
+    b = PaperBroker(cfg, Guard(cfg), lambda m: None)
+    b.place_entry({"id": "p1", "symbol": "ABC", "qty": 10, "entry": entry, "sl": sl, "target": target,
+                   "created": "2026-12-04T15:45:00"})
+    return b
+
+
+def test_paper_entry_then_target(cfg):
+    b = paper_with_trade(cfg)
+    ev = b.daily_update(lambda s: {"ABC": bars([[98, 99, 97, 98],        # entry nahi
+                                                [99, 101, 98, 100.5],    # entry @100
+                                                [101, 111, 100, 109]])})  # target
+    t = b.trades()[0]
+    assert t["state"] == "CLOSED" and t["entry_fill"] == 100 and t["exit_price"] == 110 and t["pnl"] == 100
+    assert len(ev) == 2
+
+
+def test_paper_gap_down_sl(cfg):
+    b = paper_with_trade(cfg)
+    b.daily_update(lambda s: {"ABC": bars([[99, 101, 98, 100], [93, 94, 90, 91]])})
+    t = b.trades()[0]
+    assert t["exit_price"] == 93 and t["pnl"] == -70 and t["exit_reason"].startswith("SL")
+
+
+def test_paper_entry_expires(cfg):
+    b = paper_with_trade(cfg)
+    b.daily_update(lambda s: {"ABC": bars([[98, 99, 97, 98], [97, 98, 96, 97], [97, 98, 96, 97]])})
+    assert b.trades()[0]["state"] == "CANCELLED"
+
+
+def test_paper_update_is_incremental(cfg):
+    b = paper_with_trade(cfg)
+    first = bars([[99, 101, 98, 100]])
+    b.daily_update(lambda s: {"ABC": first})
+    assert b.trades()[0]["state"] == "OPEN"
+    both = bars([[99, 101, 98, 100], [100, 105, 99, 104]])   # same pehli candle dobara aayi
+    b.daily_update(lambda s: {"ABC": both})
+    t = b.trades()[0]
+    assert t["state"] == "OPEN" and t["last_checked"] == "2026-12-08"
+
+
+# ---------------- Telegram commands ----------------
+def test_commands(cfg):
+    from main import Engine
+    e = Engine(cfg)
+    sent = []
+    e.tg.send = lambda m, buttons=None: sent.append(m)
+    e.on_text("/pause")
+    assert e.paused and e.on_signal("SBIN", 800)["status"] == "skipped"
+    e.on_text("/resume")
+    assert not e.paused and e.on_signal("SBIN", 800)["status"] == "waiting_confirm"
+    e.on_text("/status")
+    e.on_text("/report")
+    e.on_text("kuch bhi")
+    assert any("Commands" in m for m in sent)
+
+
+def test_daily_job_runs_paper_update_then_scan(cfg, monkeypatch):
+    import scanner
+    from main import Engine
+    e = Engine(cfg)
+    e.tg.send = lambda m, buttons=None: None
+    monkeypatch.setattr(scanner, "load_universe", lambda u: ["UPCO"])
+    rules = base_rules(rsi={"enabled": True, "period": 14, "min": 60, "max": 100})
+    monkeypatch.setattr("strategy.load_rules", lambda path=None: rules)
+    up = make_df([100 + i for i in range(60)])
+    res = e.daily_job(today_only=False, fetch=lambda syms: {"UPCO": up})
+    assert res[0]["status"] == "waiting_confirm"
+
+
+def test_live_login_via_telegram(cfg, monkeypatch):
+    import kite_login
+    from main import Engine
+    cfg = dict(cfg, mode="live")
+    e = Engine(cfg)
+    assert e.broker is None
+    assert e.on_signal("SBIN", 800)["status"] == "skipped"
+    sent = []
+    e.tg.send = lambda m, buttons=None: sent.append(m)
+
+    def fake_finish(text):
+        assert "request_token=abc" in text
+        store.write_json("access_token.json", {"day": __import__("datetime").date.today().isoformat(),
+                                               "access_token": "x"})
+        return "Test User"
+    monkeypatch.setattr(kite_login, "finish_login", fake_finish)
+    monkeypatch.setattr(kite_login, "get_kite", lambda: FakeKite())
+    e.on_text("http://127.0.0.1:5000/?action=login&request_token=abc&status=success")
+    assert e.broker is not None and "login ho gaya" in sent[-1]
 
 
 def test_skip_button(cfg):

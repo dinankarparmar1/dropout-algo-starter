@@ -2,9 +2,13 @@
 title Dropout Algo Starter
 cd /d "%~dp0"
 
-where python >nul 2>nul
+python --version >nul 2>nul
 if errorlevel 1 (
-  echo Python nahi mila. python.org se install karo aur "Add Python to PATH" tick karna.
+  echo Python nahi mila. Apne aap install kar rahe hain...
+  winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
+  echo.
+  echo Python install ho gaya. Ye window band karo aur START.bat DOBARA double-click karo.
+  echo Agar error aaya to python.org se install karo, "Add Python to PATH" tick karke.
   pause
   exit /b
 )
@@ -18,6 +22,5 @@ python -m pip install -q --disable-pip-version-check -r requirements.txt
 
 if not exist .env python setup_wizard.py
 
-python kite_login.py --if-needed
 python main.py
 pause

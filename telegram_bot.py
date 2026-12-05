@@ -55,25 +55,29 @@ class Telegram:
     def ask_confirm(self, trade_id, text):
         self.send(text, buttons=[("✅ Confirm", f"ok:{trade_id}"), ("❌ Skip", f"no:{trade_id}")])
 
-    def listen(self, on_answer):
-        """Button dabane ka wait karta hai (alag thread mein chalta hai)."""
+    def listen(self, on_answer, on_text=None):
+        """Buttons + commands (/status, /report ...) ka wait (alag thread mein chalta hai)."""
         if not self.enabled:
             return
         offset = None
         while True:
             try:
-                res = self._call("getUpdates", offset=offset, timeout=30, allowed_updates=["callback_query"])
+                res = self._call("getUpdates", offset=offset, timeout=30,
+                                 allowed_updates=["callback_query", "message"])
                 for upd in res.get("result", []):
                     offset = upd["update_id"] + 1
-                    cb = upd.get("callback_query")
-                    if not cb:
-                        continue
-                    # Sirf aapke chat se aaya button maana jaayega
-                    if str(cb["message"]["chat"]["id"]) != str(self.chat_id):
-                        continue
-                    self._call("answerCallbackQuery", callback_query_id=cb["id"])
-                    action, _, trade_id = cb["data"].partition(":")
-                    on_answer(trade_id, action == "ok")
+                    cb, msg = upd.get("callback_query"), upd.get("message")
+                    if cb:
+                        # Sirf aapke chat se aaya button maana jaayega
+                        if str(cb["message"]["chat"]["id"]) != str(self.chat_id):
+                            continue
+                        self._call("answerCallbackQuery", callback_query_id=cb["id"])
+                        action, _, trade_id = cb["data"].partition(":")
+                        on_answer(trade_id, action == "ok")
+                    elif msg and on_text and msg.get("text"):
+                        if str(msg["chat"]["id"]) != str(self.chat_id):
+                            continue
+                        on_text(msg["text"].strip())
             except Exception as e:
                 print("Telegram listen error:", e)
                 time.sleep(5)

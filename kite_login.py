@@ -77,19 +77,28 @@ def _wait_for_redirect(timeout=180):
     return got.get("token")
 
 
+def login_url():
+    return _kite_class()(api_key=env("KITE_API_KEY")).login_url()
+
+
+def finish_login(text):
+    """Request token (ya poora redirect URL) se aaj ka access token banake save karta hai."""
+    kite = _kite_class()(api_key=env("KITE_API_KEY"))
+    session = kite.generate_session(_token_from(text), api_secret=env("KITE_API_SECRET"))
+    write_json(TOKEN_FILE, {"day": date.today().isoformat(), "access_token": session["access_token"]})
+    return session.get("user_name", "")
+
+
 def login():
-    KiteConnect = _kite_class()
-    kite = KiteConnect(api_key=env("KITE_API_KEY"))
-    url = kite.login_url()
+    """Terminal se login (Telegram set na ho tab)."""
+    url = login_url()
     print("\nZerodha login khul raha hai... (na khule to ye link browser mein kholo)\n   " + url)
     opened = webbrowser.open(url)
     token = _wait_for_redirect() if opened else None
     if not token:
         print("\nLogin ke baad browser ke address bar ka POORA URL copy karke yahan paste karo:")
         token = _token_from(input("> "))
-    session = kite.generate_session(token, api_secret=env("KITE_API_SECRET"))
-    write_json(TOKEN_FILE, {"day": date.today().isoformat(), "access_token": session["access_token"]})
-    print(f"\n✅ Zerodha login ho gaya: {session.get('user_name', '')}")
+    print(f"\n✅ Zerodha login ho gaya: {finish_login(token)}")
 
 
 if __name__ == "__main__":

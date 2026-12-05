@@ -5,6 +5,7 @@ Dobara setup karna ho:  python setup_wizard.py
 """
 import re
 import secrets
+from pathlib import Path
 
 from settings import ROOT
 
@@ -155,6 +156,7 @@ def step_zerodha(envv, cfg):
     print("3. App ke page se API key aur API secret copy karo")
     envv["KITE_API_KEY"] = ask("API key", envv.get("KITE_API_KEY", ""))
     envv["KITE_API_SECRET"] = ask("API secret", envv.get("KITE_API_SECRET", ""))
+    print("\n   Roz subah Telegram pe login link aayega: login karo, jo page khule uska link bot ko bhej do.")
     print("\n⚠️  Live order ke liye STATIC IP zaroori hai. Kite developer console ->")
     print("    Profile -> IP Whitelist mein us machine ka static IP daalo jahan ye chalega.")
     if yes("Static IP whitelist ho gaya aur LIVE mode on karna hai?"):
@@ -165,6 +167,29 @@ def step_zerodha(envv, cfg):
     return envv, cfg
 
 
+def step_autostart():
+    title("Bonus  Apne aap chalu")
+    if not yes("Computer on hote hi system apne aap chalu ho jaaye? (recommended)", "y"):
+        return
+    import os
+    import platform
+    import subprocess
+    if platform.system() == "Windows":
+        startup = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup"
+        (startup / "DropoutAlgoStarter.bat").write_text(
+            f'@echo off\r\ncd /d "{ROOT}"\r\nstart "Dropout Algo Starter" /min cmd /c START.bat\r\n', encoding="utf-8")
+        print("  ✅ Ho gaya. Laptop on hote hi system chhoti window mein chalu ho jaayega.")
+    else:
+        line = f'@reboot cd "{ROOT}" && bash start.sh >> logs/run.log 2>&1'
+        try:
+            cur = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout
+            if line not in cur:
+                subprocess.run(["crontab", "-"], input=cur.rstrip("\n") + "\n" + line + "\n", text=True, check=True)
+            print("  ✅ Ho gaya (crontab @reboot).")
+        except Exception as e:
+            print(f"  Nahi ho paya ({e}). Ye line crontab -e mein khud daal do:\n  {line}")
+
+
 def main():
     print("\n🤖 Dropout Algo Starter - Setup\n(Har sawaal mein [ ] wala default chahiye to bas Enter dabao)")
     cfg, rules, envv = CFG.read_text(encoding="utf-8"), RULES.read_text(encoding="utf-8"), read_env()
@@ -172,6 +197,7 @@ def main():
     rules = step_rules(rules)
     envv = step_telegram(envv)
     envv, cfg = step_zerodha(envv, cfg)
+    step_autostart()
     envv.setdefault("WEBHOOK_KEY", secrets.token_urlsafe(24))
     for k in ("KITE_API_KEY", "KITE_API_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
         envv.setdefault(k, "")
@@ -179,7 +205,8 @@ def main():
     RULES.write_text(rules, encoding="utf-8")
     write_env(envv)
     print("\n✅ Setup complete! Settings save ho gayi (config.yaml, rules.yaml, .env).")
-    print("   Roz bas START chalao. System market band hone ke baad scan karke Telegram pe signal bhejega.\n")
+    print("   Ab kuch nahi karna. Roz market band hone ke baad signal Telegram pe aayega.")
+    print("   Telegram pe /help bhejo: /status, /report, /pause jaise commands milenge.\n")
 
 
 if __name__ == "__main__":

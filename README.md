@@ -3,6 +3,8 @@
 **Apna khud ka trading system. Coding nahi aati? Koi baat nahi.**
 Double-click karo, kuch sawaalon ke jawab do, aur ho gaya.
 
+📘 **Poori step-by-step guide (PDF): [GUIDE.pdf](GUIDE.pdf)**
+
 Banaya: [Dinankar Dev Parmar](https://www.instagram.com/dropout.trader__/) · Dropout Traders
 
 > ⚠️ **Sirf education ke liye.** Ye koi "paisa chhaapne wali machine" nahi hai, aur isme koi ready strategy nahi hai. Rules aap khud chunte ho. Main SEBI-registered advisor nahi hoon. [DISCLAIMER.md](DISCLAIMER.md) zaroor padho.
@@ -24,11 +26,11 @@ Roz 3:45 PM  ──►  Scanner  ──►  Aapke rules  ──►  Telegram pe 
 
 ---
 
-## ⚡ Shuru karo (3 step, ~15 minute)
+## ⚡ Shuru karo (3 step, ~15 minute, sirf ek baar)
 
-### 1. Python install karo (ek hi baar)
-[python.org/downloads](https://www.python.org/downloads/) se install karo.
-**Install karte waqt "Add Python to PATH" pe tick zaroor lagana.**
+### 1. Python (Windows pe apne aap)
+Windows 10/11 pe `START.bat` khud Python install kar deta hai, phir use ek baar dobara double-click karna hota hai.
+Na ho paaye to [python.org/downloads](https://www.python.org/downloads/) se install karo, **"Add Python to PATH" pe tick lagake**.
 
 ### 2. Ye repo download karo
 Upar hara **Code** button → **Download ZIP** → Desktop pe extract karo.
@@ -45,21 +47,29 @@ Pehli baar ek **setup wizard** khulega aur 4 cheezein poochega:
 | 3. Telegram | @BotFather se bot banao, token paste karo, bot ko "hi" bhejo. Chat ID apne aap mil jaata hai. |
 | 4. Zerodha | Abhi skip (pehle paper trading) |
 
-**Bas.** Ab roz `START.bat` chalao aur window khuli chhod do. Market band hone ke baad signal phone pe aayega.
-
-Turant scan dekhna hai? Folder mein `cmd` kholke: `python main.py scan`
+**Bas.** Wizard ke end mein "computer on hote hi apne aap chalu?" pe **y** bolo. Uske baad kuch nahi karna, sab kuch apne aap hoga.
 
 ---
 
-## 📅 Roz ka kaam
+## 📅 Roz ka kaam: sirf Telegram
 
-| Kab | Kya |
+| Kya | Kaun karta hai |
 |---|---|
-| Market se pehle | `START.bat` double-click (live mode mein Zerodha login khud khulega) |
-| 3:45 PM ke baad | Telegram pe signal aaye → dekho → ✅ ya ❌ |
-| Hafte mein ek baar | `python paper_trade.py report` → win rate aur P&L |
+| System start | 🤖 Apne aap (computer on hote hi) |
+| 3:45 PM scan | 🤖 Apne aap |
+| Entry lagi? SL/target hit? (paper) | 🤖 Apne aap, roz daily candles se. Telegram pe message aata hai |
+| Friday ko weekly report | 🤖 Apne aap |
+| Signal pe ✅ Confirm / ❌ Skip | 👤 **Aap** (1 tap) |
 
-Paper mode mein jab SL ya target hit ho, likho: `python paper_trade.py close <ID> <price>`
+**Telegram commands** (bot ko bhejo):
+
+| Command | Kaam |
+|---|---|
+| `/status` | Open trades |
+| `/report` | Ab tak ka win rate aur P&L |
+| `/scan` | Abhi turant scan |
+| `/pause` / `/resume` | Naye signals band / chalu |
+| `/login` | Zerodha login link (live mode) |
 
 ---
 
@@ -73,7 +83,8 @@ Live mein ye 2 cheezein chahiye, aur yahan se kharcha shuru hota hai:
    - Profile → **IP Whitelist** mein static IP daalo (hafte mein sirf 1 baar badal sakte ho)
 
 Phir `python setup_wizard.py` dobara chalao → Step 4 mein API key/secret daalo → LIVE on karo.
-Roz START karte hi Zerodha login page khulega. Login aap khud karoge (2FA), token apne aap save ho jaayega.
+
+**Roz ka login (phone se, 30 second):** subah 8:30 baje Telegram pe Zerodha login link aata hai. Login aap khud karte ho (2FA). Uske baad jo page khulta hai (wo "site can't be reached" dikha sakta hai, ye normal hai), uske address bar ka link copy karke bot ko bhej do. Bas, aaj ke liye ho gaya.
 
 Daam aur rules badalte rehte hain. Zerodha ki official site pe latest zaroor check karo.
 
@@ -99,6 +110,7 @@ Daam aur rules badalte rehte hain. Zerodha ki official site pe latest zaroor che
 - ✅ Har trade pe stop-loss + target (GTT OCO) apne aap
 - ✅ Entry 2 din mein nahi lagi to apne aap cancel
 - ✅ Koi rule on nahi = koi signal nahi
+- ✅ `/pause` se kabhi bhi naye signals band
 
 ## ❌ Kya mat karna
 - `.env` file kisi ko mat dena, upload mat karna (isme aapki chaabiyan hain)
